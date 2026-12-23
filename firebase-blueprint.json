@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator membership marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SentinelSSL user account profile with RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "analyst", "viewer"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "DatasetRecord": {
+      "title": "DatasetRecord",
+      "description": "Metadata summary of an uploaded or synthetic financial transaction dataset.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sourceType": { "type": "string", "enum": ["uploaded", "synthetic"] },
+        "scenario": { "type": "string", "maxLength": 64 },
+        "rowCount": { "type": "number" },
+        "featureCount": { "type": "number" },
+        "imbalanceRatio": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "sourceType", "rowCount", "featureCount", "createdAt"]
+    },
+    "AlertRecord": {
+      "title": "AlertRecord",
+      "description": "Suspicious transaction alert and analyst review workflow record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "txRef": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "anomalyScore": { "type": "number" },
+        "reconstructionError": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "status": { "type": "string", "enum": ["Open", "Investigating", "Confirmed Fraud", "False Positive", "Dismissed"] },
+        "modelVersion": { "type": "string", "maxLength": 64 },
+        "reviewNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "txRef", "anomalyScore", "reconstructionError", "riskLevel", "status", "modelVersion", "createdAt", "updatedAt"]
+    },
+    "DriftEventRecord": {
+      "title": "DriftEventRecord",
+      "description": "Recorded ADWIN or PSI concept drift event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "detector": { "type": "string", "enum": ["ADWIN", "PSI"] },
+        "target": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "statistic": { "type": "number" },
+        "threshold": { "type": "number" },
+        "severity": { "type": "string", "enum": ["Moderate", "High"] },
+        "status": { "type": "string", "enum": ["Detected", "Adapted", "Dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "detector", "target", "statistic", "threshold", "severity", "status", "createdAt"]
+    },
+    "ModelVersionRecord": {
+      "title": "ModelVersionRecord",
+      "description": "Metadata entry for a trained self-supervised model checkpoint.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "algorithm": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "trainLoss": { "type": "number" },
+        "valLoss": { "type": "number" },
+        "threshold": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "candidate", "archived", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "version", "algorithm", "trainLoss", "valLoss", "threshold", "status", "createdAt"]
+    },
+    "AdaptationRecord": {
+      "title": "AdaptationRecord",
+      "description": "History record of selective drift-gated model adaptation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "baseVersion": { "type": "string", "maxLength": 64 },
+        "candidateVersion": { "type": "string", "maxLength": 64 },
+        "result": { "type": "string", "enum": ["promoted", "rejected"] },
+        "beforeThreshold": { "type": "number" },
+        "afterThreshold": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "baseVersion", "candidateVersion", "result", "createdAt"]
+    },
+    "EvaluationRecord": {
+      "title": "EvaluationRecord",
+      "description": "Stored benchmark evaluation summary across algorithms and drift scenarios.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "experimentName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "scenario": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "isControlledDrift": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "experimentName", "scenario", "isControlledDrift", "createdAt"]
+    },
+    "AuditLogRecord": {
+      "title": "AuditLogRecord",
+      "description": "Immutable security and operational audit trail record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "action", "entityType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Authoritative admin allowlist documents."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profiles containing email and RBAC role (owner/admin read only)."
+    },
+    "/datasets/{datasetId}": {
+      "schema": { "$ref": "DatasetRecord" },
+      "description": "Dataset ingestion summaries scoped by ownerId or admin."
+    },
+    "/model_versions/{modelId}": {
+      "schema": { "$ref": "ModelVersionRecord" },
+      "description": "Trained model version metadata scoped by ownerId or admin."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "AlertRecord" },
+      "description": "Suspicious transaction alerts and triage notes."
+    },
+    "/drift_events/{driftId}": {
+      "schema": { "$ref": "DriftEventRecord" },
+      "description": "ADWIN and PSI drift events."
+    },
+    "/adaptations/{adaptationId}": {
+      "schema": { "$ref": "AdaptationRecord" },
+      "description": "Model adaptation history records."
+    },
+    "/evaluations/{evalId}": {
+      "schema": { "$ref": "EvaluationRecord" },
+      "description": "Benchmark experiment summaries."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "AuditLogRecord" },
+      "description": "Immutable operational audit logs."
+    }
+  }
+}

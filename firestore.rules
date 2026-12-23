@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdminEmail() {
+      return isVerified() && request.auth.token.email == 'kevinjaswar@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdminEmail() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['admin', 'analyst', 'viewer']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDatasetRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'sourceType', 'rowCount', 'featureCount', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'sourceType', 'scenario', 'rowCount', 'featureCount', 'imbalanceRatio', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.sourceType in ['uploaded', 'synthetic']
+        && (!('scenario' in data) || (data.scenario is string && data.scenario.size() <= 64))
+        && data.rowCount is number && data.rowCount >= 0
+        && data.featureCount is number && data.featureCount >= 0
+        && (!('imbalanceRatio' in data) || (data.imbalanceRatio is number && data.imbalanceRatio >= 0 && data.imbalanceRatio <= 1))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidModelVersionRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'version', 'algorithm', 'trainLoss', 'valLoss', 'threshold', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'version', 'algorithm', 'trainLoss', 'valLoss', 'threshold', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 64
+        && data.algorithm is string && data.algorithm.size() >= 1 && data.algorithm.size() <= 64
+        && data.trainLoss is number && data.trainLoss >= 0
+        && data.valLoss is number && data.valLoss >= 0
+        && data.threshold is number && data.threshold >= 0
+        && data.status in ['active', 'candidate', 'archived', 'rejected']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAlertRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'txRef', 'anomalyScore', 'reconstructionError', 'riskLevel', 'status', 'modelVersion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'txRef', 'anomalyScore', 'reconstructionError', 'riskLevel', 'status', 'modelVersion', 'reviewNotes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.txRef is string && data.txRef.size() >= 1 && data.txRef.size() <= 128
+        && data.anomalyScore is number && data.anomalyScore >= 0
+        && data.reconstructionError is number && data.reconstructionError >= 0
+        && data.riskLevel in ['Low', 'Medium', 'High', 'Critical']
+        && data.status in ['Open', 'Investigating', 'Confirmed Fraud', 'False Positive', 'Dismissed']
+        && data.modelVersion is string && data.modelVersion.size() >= 1 && data.modelVersion.size() <= 64
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriftEventRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'detector', 'target', 'statistic', 'threshold', 'severity', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'detector', 'target', 'statistic', 'threshold', 'severity', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.detector in ['ADWIN', 'PSI']
+        && data.target is string && data.target.size() >= 1 && data.target.size() <= 120
+        && data.statistic is number && data.statistic >= 0
+        && data.threshold is number && data.threshold >= 0
+        && data.severity in ['Moderate', 'High']
+        && data.status in ['Detected', 'Adapted', 'Dismissed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdaptationRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'baseVersion', 'candidateVersion', 'result', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'baseVersion', 'candidateVersion', 'result', 'beforeThreshold', 'afterThreshold', 'notes', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.baseVersion is string && data.baseVersion.size() >= 1 && data.baseVersion.size() <= 64
+        && data.candidateVersion is string && data.candidateVersion.size() >= 1 && data.candidateVersion.size() <= 64
+        && data.result in ['promoted', 'rejected']
+        && (!('beforeThreshold' in data) || (data.beforeThreshold is number && data.beforeThreshold >= 0))
+        && (!('afterThreshold' in data) || (data.afterThreshold is number && data.afterThreshold >= 0))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEvaluationRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'experimentName', 'scenario', 'isControlledDrift', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'experimentName', 'scenario', 'isControlledDrift', 'summary', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.experimentName is string && data.experimentName.size() >= 1 && data.experimentName.size() <= 160
+        && data.scenario is string && data.scenario.size() >= 1 && data.scenario.size() <= 64
+        && data.isControlledDrift is bool
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 1200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLogRecord(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'action', 'entityType', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'actorEmail', 'action', 'entityType', 'entityId', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 254))
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+        && data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 64
+        && (!('entityId' in data) || (data.entityId is string && data.entityId.size() <= 128))
+        && (!('details' in data) || (data.details is string && data.details.size() <= 600))
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && ((isBootstrappedAdminEmail() && isOwner(uid)) || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwner(uid)
+        && (
+          (isBootstrappedAdminEmail() && incoming().role == 'admin') ||
+          (!isBootstrappedAdminEmail() && incoming().role == 'analyst' && incoming().active == true)
+        );
+      allow update: if isValidId(uid)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /datasets/{datasetId} {
+      allow get: if isValidId(datasetId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(datasetId)
+        && isVerified()
+        && isValidDatasetRecord(incoming())
+        && incoming().id == datasetId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(datasetId)
+        && isVerified()
+        && isValidDatasetRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'scenario']);
+      allow delete: if isValidId(datasetId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /model_versions/{modelId} {
+      allow get: if isValidId(modelId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(modelId)
+        && isVerified()
+        && isValidModelVersionRecord(incoming())
+        && incoming().id == modelId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(modelId)
+        && isVerified()
+        && isValidModelVersionRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'threshold']);
+      allow delete: if isValidId(modelId) && isAdmin();
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(alertId)
+        && isVerified()
+        && isValidAlertRecord(incoming())
+        && incoming().id == alertId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(alertId)
+        && isVerified()
+        && isValidAlertRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNotes', 'updatedAt']);
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    match /drift_events/{driftId} {
+      allow get: if isValidId(driftId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(driftId)
+        && isVerified()
+        && isValidDriftEventRecord(incoming())
+        && incoming().id == driftId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(driftId)
+        && isVerified()
+        && isValidDriftEventRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(driftId) && isAdmin();
+    }
+
+    match /adaptations/{adaptationId} {
+      allow get: if isValidId(adaptationId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(adaptationId)
+        && isVerified()
+        && isValidAdaptationRecord(incoming())
+        && incoming().id == adaptationId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adaptationId) && isAdmin();
+    }
+
+    match /evaluations/{evalId} {
+      allow get: if isValidId(evalId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(evalId)
+        && isVerified()
+        && isValidEvaluationRecord(incoming())
+        && incoming().id == evalId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(evalId) && isAdmin();
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidAuditLogRecord(incoming())
+        && incoming().id == logId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SentinelSSL",
+  "description": "Real-time financial transaction anomaly detection using self-supervised masked-feature reconstruction, ADWIN/PSI concept drift monitoring, and drift-gated adaptive learning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
